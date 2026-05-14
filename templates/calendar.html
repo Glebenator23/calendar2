@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Календарь</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <div class="topbar">
+        <a>Пользователь: {{ username }}</a>
+        <a href="/logout/">Выйти</a>
+        <a href="/add_event/">Добавить событие</a>
+    </div>
+
+    <div class="calendar">
+
+        <div class="calendar-header">
+            <div class="corner-cell">
+                <div class="calendar-title">
+                    {{ calendar_title }}
+                </div>
+
+                <div class="week-navigation">
+                    <a class="week-arrow" href="{{ url_for('calendar_api.calendar', week=previous_week) }}"><</a>
+                    <a class="week-arrow" href="{{ url_for('calendar_api.calendar', week=next_week) }}">></a>
+                </div>
+            </div>
+            
+
+            {% for day in week_days %}
+                <div class="day-header">
+                    <div class="weekday">{{ day.weekday }}</div>
+
+                    {% if day.is_today %}
+                        <div class="day-number today">{{ day.day }}</div>
+                    {% else %}
+                        <div class="day-number">{{ day.day }}</div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="calendar-body">
+
+            {% for hour in hours %}
+                <div class="time-cell">
+                    {{hour}}
+                </div>
+
+                {% for day in week_days %}
+                    <div class="calendar-cell">
+
+                        {% if hour == 0 %}
+                            {% for event in all_day_events.get(day.date, []) %}
+                                <div class="calendar-event all-day">
+                                    <button
+                                        type="button"
+                                        class="calendar-event"
+                                        data-title="{{ event.title|e }}"
+                                        data-date="{{ event.date|e }}"
+                                        data-time="{{ event.time|e }}"
+                                        data-description="{{ event.description|e }}"\
+                                        data-delete-url="{{ url_for('calendar_api.delete_event', event_id=event.id) }}"
+                                        onclick="openEventInfo(this)"
+                                    >
+                                        {{ event.title }}
+                                    </button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+
+                        {% for event in events_by_hour.get(day.date, {}).get(hour, []) %}
+                            <div class="calendar-event">
+                                <button
+                                    type="button"
+                                    class="calendar-event"
+                                    data-title="{{ event.title|e }}"
+                                    data-date="{{ event.date|e }}"
+                                    data-time="{{ event.time|e }}"
+                                    data-description="{{ event.description|e }}"
+                                    data-delete-url="{{ url_for('calendar_api.delete_event', event_id=event.id) }}"
+                                    onclick="openEventInfo(this)"
+                                >
+                                    {{ event.time }} {{ event.title }}
+                                </button>
+                            </div>
+                        {% endfor %}
+
+                    </div>
+                {% endfor %}
+            {% endfor %}
+
+        </div>
+    </div>
+
+    <div id="event-modal" class="modal hidden">
+        <div class="modal-content">
+            <button type="button" class="modal-close" onclick="closeEventInfo()">x</button>
+
+            <h2 id="modal-title"></h2>
+
+            <p>
+                <b>Дата:</b>
+                <span id="modal-date"></span>
+            </p>
+
+            <p>
+                <b>Время:</b>
+                <span id="modal-time"></span>
+            </p>
+
+            <p>
+                <b>Описание:</b>
+            </p>
+            <p id="modal-description"></p>
+
+            <a
+                id="modal-delete-link"
+                class="delete-button"
+                href="#"
+                onclick="return confirm('Удалить это событие?')"
+            >
+                Удалить событие
+            </a>
+        </div>
+    </div>
+    <script>
+        const modal = document.getElementById("event-modal");
+        const modalTitle = document.getElementById("modal-title");
+        const modalDate = document.getElementById("modal-date");
+        const modalTime = document.getElementById("modal-time");
+        const modalDescription = document.getElementById("modal-description");
+        const modalDeleteLink = document.getElementById("modal-delete-link");
+
+        function openEventInfo(button) {
+            modalTitle.textContent = button.dataset.title;
+            modalDate.textContent = button.dataset.date;
+            modalTime.textContent = button.dataset.time || "Не указано";
+            modalDescription.textContent = button.dataset.description || "Нет описания";
+            modalDeleteLink.href = button.dataset.deleteUrl;
+
+            modal.classList.remove("hidden");
+        }
+
+        function closeEventInfo() {
+            modal.classList.add("hidden");
+        }
+
+        modal.addEventListener("click", closeEventInfo);
+
+        document.querySelector(".modal-content").addEventListener("click", function(event) {
+            event.stopPropagation();
+        });
+
+        document.addEventListener("keydown", function(event) {
+            if (event.key === "Escape") {
+                closeEventInfo();
+            }
+        });
+    </script>
+
+</body>
+</html>
